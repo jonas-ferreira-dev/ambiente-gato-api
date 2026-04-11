@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Comment\StoreCommentRequest;
+use App\Http\Requests\Comment\UpdateCommentRequest;
 use App\Models\Comment;
 use App\Models\Post;
 use App\Models\User;
@@ -77,5 +78,39 @@ class CommentController extends Controller
             'message' => 'Resposta criada com sucesso.',
             'comment' => $reply->load(['user:id,name', 'parent.user:id,name']),
         ], 201);
+    }
+
+    public function update(UpdateCommentRequest $request, Comment $comment): JsonResponse
+    {
+        $this->authorizeCommentAction($request->user(), $comment);
+
+        $comment->update([
+            'content' => $request->validated('content'),
+        ]);
+
+        return response()->json([
+            'message' => 'Comentário atualizado com sucesso.',
+            'comment' => $comment->fresh()->load(['user:id,name', 'replies.user:id,name']),
+        ]);
+    }
+
+    public function destroy(Comment $comment): JsonResponse
+    {
+        $this->authorizeCommentAction(request()->user(), $comment);
+
+        $comment->delete();
+
+        return response()->json([
+            'message' => 'Comentário removido com sucesso.',
+        ]);
+    }
+
+    private function authorizeCommentAction(User $user, Comment $comment): void
+    {
+        abort_unless(
+            $user->id === $comment->user_id || $user->role === 'admin',
+            403,
+            'Você não tem permissão para alterar este comentário.'
+        );
     }
 }

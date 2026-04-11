@@ -15,7 +15,7 @@ class UpdatePostTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_admin_can_update_post_and_delete_old_image(): void
+    public function test_admin_can_update_post_cover_and_delete_old_image(): void
     {
         Storage::fake('public');
 
@@ -25,27 +25,31 @@ class UpdatePostTest extends TestCase
 
         Sanctum::actingAs($admin);
 
+        Storage::disk('public')->put('posts/covers/old-cover.png', 'old-cover');
+        Storage::disk('public')->put('posts/gallery/old-image.png', 'old-image');
+
         $post = Post::factory()->create([
             'user_id' => $admin->id,
+            'cover' => 'posts/covers/old-cover.png',
         ]);
-
-        Storage::disk('public')->put('posts/old-image.jpg', 'fake-content');
 
         $image = PostImage::create([
             'post_id' => $post->id,
-            'path' => 'posts/old-image.jpg',
+            'path' => 'posts/gallery/old-image.png',
             'alt_text' => 'Imagem antiga',
-            'is_cover' => true,
             'sort_order' => 0,
         ]);
 
-        $response = $this->putJson("/api/v1/admin/posts/{$post->id}", [
+        $response = $this->withHeaders([
+            'Accept' => 'application/json',
+        ])->post("/api/v1/admin/posts/{$post->id}", [
+            '_method' => 'PUT',
             'title' => 'Post atualizado',
+            'cover' => $this->fakeImage('nova-cover.png'),
             'delete_image_ids' => [$image->id],
             'images' => [
-                UploadedFile::fake()->image('nova.jpg'),
+                $this->fakeImage('nova-galeria.png'),
             ],
-            'cover_index' => 0,
         ]);
 
         $response
@@ -56,6 +60,17 @@ class UpdatePostTest extends TestCase
             'id' => $image->id,
         ]);
 
-        Storage::disk('public')->assertMissing('posts/old-image.jpg');
+        Storage::disk('public')->assertMissing('posts/covers/old-cover.png');
+        Storage::disk('public')->assertMissing('posts/gallery/old-image.png');
+        Storage::disk('public')->assertExists($response->json('post.cover'));
+    }
+
+    private function fakeImage(string $filename = 'imagem.png'): UploadedFile
+    {
+        $png = base64_decode(
+            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO8B9pQAAAAASUVORK5CYII='
+        );
+
+        return UploadedFile::fake()->createWithContent($filename, $png);
     }
 }

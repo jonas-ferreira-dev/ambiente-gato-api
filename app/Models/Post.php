@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Storage;
 
 class Post extends Model
 {
@@ -14,10 +15,15 @@ class Post extends Model
         'user_id',
         'title',
         'slug',
+        'cover',
         'excerpt',
         'content',
         'status',
         'published_at',
+    ];
+
+    protected $appends = [
+        'cover_url',
     ];
 
     protected function casts(): array
@@ -37,16 +43,6 @@ class Post extends Model
         return $this->hasMany(PostImage::class)->orderBy('sort_order');
     }
 
-    public function coverImage()
-    {
-        return $this->hasOne(PostImage::class)->where('is_cover', true);
-    }
-
-    public function scopePublished(Builder $query): Builder
-    {
-        return $query->where('status', 'published');
-    }
-
     public function comments()
     {
         return $this->hasMany(Comment::class)
@@ -54,8 +50,17 @@ class Post extends Model
             ->latest();
     }
 
-    public function allComments()
+    public function scopePublished(Builder $query): Builder
     {
-        return $this->hasMany(Comment::class)->latest();
+        return $query->where('status', 'published');
+    }
+
+    public function getCoverUrlAttribute(): ?string
+    {
+        if (! $this->cover) {
+            return null;
+        }
+
+        return Storage::disk('public')->url($this->cover);
     }
 }

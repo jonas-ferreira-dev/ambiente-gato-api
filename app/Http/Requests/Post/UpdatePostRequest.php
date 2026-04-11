@@ -25,6 +25,8 @@ class UpdatePostRequest extends FormRequest
                 'max:255',
                 Rule::unique('posts', 'slug')->ignore($post?->id),
             ],
+            'cover' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'remove_cover' => ['nullable', 'boolean'],
             'excerpt' => ['nullable', 'string'],
             'content' => ['sometimes', 'required', 'string'],
             'status' => ['sometimes', 'required', Rule::in(['draft', 'published'])],
@@ -32,7 +34,6 @@ class UpdatePostRequest extends FormRequest
 
             'images' => ['nullable', 'array'],
             'images.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
-            'cover_index' => ['nullable', 'integer', 'min:0'],
 
             'delete_image_ids' => ['nullable', 'array'],
             'delete_image_ids.*' => ['integer', 'exists:post_images,id'],

@@ -14,7 +14,6 @@ class PostImage extends Model
         'post_id',
         'path',
         'alt_text',
-        'is_cover',
         'sort_order',
     ];
 
@@ -22,12 +21,7 @@ class PostImage extends Model
         'url',
     ];
 
-    protected function casts(): array
-    {
-        return [
-            'is_cover' => 'boolean',
-        ];
-    }
+    
 
     public function post()
     {

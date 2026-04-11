@@ -17,6 +17,7 @@ class StorePostRequest extends FormRequest
         return [
             'title' => ['required', 'string', 'max:255'],
             'slug' => ['required', 'string', 'max:255', 'unique:posts,slug'],
+            'cover' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'excerpt' => ['nullable', 'string'],
             'content' => ['required', 'string'],
             'status' => ['required', Rule::in(['draft', 'published'])],
@@ -24,7 +25,6 @@ class StorePostRequest extends FormRequest
 
             'images' => ['nullable', 'array'],
             'images.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
-            'cover_index' => ['nullable', 'integer', 'min:0'],
         ];
     }
 }

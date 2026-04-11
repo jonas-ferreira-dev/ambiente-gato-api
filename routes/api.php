@@ -25,7 +25,8 @@ Route::prefix('v1')->group(function () {
 
         Route::post('/posts/{post}/comments', [CommentController::class, 'store']);
         Route::post('/comments/{comment}/reply', [CommentController::class, 'reply']);
-
+        Route::put('/comments/{comment}', [CommentController::class, 'update']);
+Route::delete('/comments/{comment}', [CommentController::class, 'destroy']);
 
         Route::prefix('admin')
             ->middleware('admin')

@@ -13,7 +13,7 @@ class CreatePostTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_admin_can_create_post_with_images(): void
+    public function test_admin_can_create_post_with_cover_and_images(): void
     {
         Storage::fake('public');
 
@@ -23,16 +23,18 @@ class CreatePostTest extends TestCase
 
         Sanctum::actingAs($admin);
 
-        $response = $this->postJson('/api/v1/admin/posts', [
+        $response = $this->withHeaders([
+            'Accept' => 'application/json',
+        ])->post('/api/v1/admin/posts', [
             'title' => 'Meu primeiro post',
             'slug' => 'meu-primeiro-post',
+            'cover' => $this->fakeImage('cover.png'),
             'excerpt' => 'Resumo do post',
             'content' => 'Conteúdo completo do post',
             'status' => 'published',
-            'cover_index' => 1,
             'images' => [
-                UploadedFile::fake()->image('foto-1.jpg'),
-                UploadedFile::fake()->image('foto-2.png'),
+                $this->fakeImage('foto-1.png'),
+                $this->fakeImage('foto-2.png'),
             ],
         ]);
 
@@ -47,9 +49,18 @@ class CreatePostTest extends TestCase
             'status' => 'published',
         ]);
 
-        $this->assertDatabaseCount('post_images', 2);
-
+        $this->assertNotNull($response->json('post.cover'));
+        Storage::disk('public')->assertExists($response->json('post.cover'));
         Storage::disk('public')->assertExists($response->json('post.images.0.path'));
         Storage::disk('public')->assertExists($response->json('post.images.1.path'));
+    }
+
+    private function fakeImage(string $filename = 'imagem.png'): UploadedFile
+    {
+        $png = base64_decode(
+            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO8B9pQAAAAASUVORK5CYII='
+        );
+
+        return UploadedFile::fake()->createWithContent($filename, $png);
     }
 }

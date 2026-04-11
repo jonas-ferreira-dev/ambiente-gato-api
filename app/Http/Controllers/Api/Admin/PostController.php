@@ -26,10 +26,13 @@ class PostController extends Controller
         $validated = $request->validated();
 
         $post = DB::transaction(function () use ($request, $validated) {
+            $coverPath = $request->file('cover')->store('posts/covers', 'public');
+
             $post = Post::create([
                 'user_id' => $request->user()->id,
                 'title' => $validated['title'],
                 'slug' => $validated['slug'],
+                'cover' => $coverPath,
                 'excerpt' => $validated['excerpt'] ?? null,
                 'content' => $validated['content'],
                 'status' => $validated['status'],
@@ -38,12 +41,11 @@ class PostController extends Controller
 
             if ($request->hasFile('images')) {
                 foreach ($request->file('images') as $index => $image) {
-                    $path = $image->store('posts', 'public');
+                    $path = $image->store('posts/gallery', 'public');
 
                     $post->images()->create([
                         'path' => $path,
                         'alt_text' => $post->title,
-                        'is_cover' => (int) ($validated['cover_index'] ?? 0) === $index,
                         'sort_order' => $index,
                     ]);
                 }
@@ -72,7 +74,20 @@ class PostController extends Controller
         $validated = $request->validated();
 
         $post = DB::transaction(function () use ($request, $validated, $post) {
-            $post->update([
+            if (($validated['remove_cover'] ?? false) && $post->cover) {
+                Storage::disk('public')->delete($post->cover);
+                $post->cover = null;
+            }
+
+            if ($request->hasFile('cover')) {
+                if ($post->cover) {
+                    Storage::disk('public')->delete($post->cover);
+                }
+
+                $post->cover = $request->file('cover')->store('posts/covers', 'public');
+            }
+
+            $post->fill([
                 'title' => $validated['title'] ?? $post->title,
                 'slug' => $validated['slug'] ?? $post->slug,
                 'excerpt' => array_key_exists('excerpt', $validated) ? $validated['excerpt'] : $post->excerpt,
@@ -80,6 +95,8 @@ class PostController extends Controller
                 'status' => $validated['status'] ?? $post->status,
                 'published_at' => $this->resolvePublishedAt($validated, $post),
             ]);
+
+            $post->save();
 
             if (! empty($validated['delete_image_ids'])) {
                 $imagesToDelete = $post->images()
@@ -96,25 +113,13 @@ class PostController extends Controller
                 $currentCount = $post->images()->count();
 
                 foreach ($request->file('images') as $index => $image) {
-                    $path = $image->store('posts', 'public');
+                    $path = $image->store('posts/gallery', 'public');
 
                     $post->images()->create([
                         'path' => $path,
                         'alt_text' => $post->title,
-                        'is_cover' => false,
                         'sort_order' => $currentCount + $index,
                     ]);
-                }
-            }
-
-            if ($post->images()->exists()) {
-                $post->images()->update(['is_cover' => false]);
-
-                $coverIndex = $validated['cover_index'] ?? 0;
-                $coverImage = $post->images()->orderBy('sort_order')->get()->values()->get($coverIndex);
-
-                if ($coverImage) {
-                    $coverImage->update(['is_cover' => true]);
                 }
             }
 
@@ -129,6 +134,10 @@ class PostController extends Controller
 
     public function destroy(Post $post): JsonResponse
     {
+        if ($post->cover) {
+            Storage::disk('public')->delete($post->cover);
+        }
+
         foreach ($post->images as $image) {
             Storage::disk('public')->delete($image->path);
         }
