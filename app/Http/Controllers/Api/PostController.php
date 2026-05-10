@@ -9,13 +9,18 @@ use Illuminate\Http\Request;
 
 class PostController extends Controller
 {
+   
     public function index(Request $request): JsonResponse
     {
+        $perPage = $request->integer('per_page', 10);
+
+        $perPage = min(max($perPage, 1), 30);
+
         $posts = Post::query()
             ->with(['images'])
             ->published()
             ->latest('published_at')
-            ->paginate($request->integer('per_page', 10));
+            ->paginate($perPage);
 
         return response()->json($posts);
     }

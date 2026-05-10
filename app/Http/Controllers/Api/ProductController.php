@@ -11,13 +11,17 @@ class ProductController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
+        $perPage = $request->integer('per_page', 12);
+
+        $perPage = min(max($perPage, 1), 30);
+
         $products = Product::query()
             ->where('is_active', true)
             ->when($request->filled('type'), function ($query) use ($request) {
-                $query->where('type', $request->string('type'));
+                $query->where('type', $request->string('type')->toString());
             })
             ->latest()
-            ->paginate($request->integer('per_page', 12));
+            ->paginate($perPage);
 
         return response()->json($products);
     }

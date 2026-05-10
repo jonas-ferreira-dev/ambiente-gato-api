@@ -23,10 +23,13 @@ Route::prefix('v1')->group(function () {
         Route::get('/me', [AuthController::class, 'me']);
         Route::post('/logout', [AuthController::class, 'logout']);
 
+        Route::put('/me/profile', [AuthController::class, 'updateProfile']);
+        Route::put('/me/password', [AuthController::class, 'updatePassword']);
+
         Route::post('/posts/{post}/comments', [CommentController::class, 'store']);
         Route::post('/comments/{comment}/reply', [CommentController::class, 'reply']);
         Route::put('/comments/{comment}', [CommentController::class, 'update']);
-Route::delete('/comments/{comment}', [CommentController::class, 'destroy']);
+        Route::delete('/comments/{comment}', [CommentController::class, 'destroy']);
 
         Route::prefix('admin')
             ->middleware('admin')

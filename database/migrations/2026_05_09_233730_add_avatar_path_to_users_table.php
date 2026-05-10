@@ -6,17 +6,21 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
+    /**
+     * Run the migrations.
+     */
     public function up(): void
     {
-        Schema::table('posts', function (Blueprint $table) {
-            $table->string('cover')->nullable()->after('slug');
+        Schema::table('users', function (Blueprint $table) {
+            $table->string('avatar_path')->nullable()->after('role');
         });
     }
 
     public function down(): void
     {
-        Schema::table('posts', function (Blueprint $table) {
-            $table->dropColumn('cover');
+        Schema::table('users', function (Blueprint $table) {
+            $table->dropColumn('avatar_path');
         });
     }
+
 };
