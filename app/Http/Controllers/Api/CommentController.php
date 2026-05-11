@@ -44,7 +44,10 @@ class CommentController extends Controller
 
         return response()->json([
             'message' => 'Comentário criado com sucesso.',
-            'comment' => $comment->load(['user:id,name', 'replies.user:id,name']),
+            'comment' => $comment->load([
+                'user:id,name,role,avatar_path',
+                'replies.user:id,name,role,avatar_path',
+            ]),
         ], 201);
     }
 
@@ -76,7 +79,10 @@ class CommentController extends Controller
 
         return response()->json([
             'message' => 'Resposta criada com sucesso.',
-            'comment' => $reply->load(['user:id,name', 'parent.user:id,name']),
+            'comment' => $reply->load([
+                'user:id,name,role,avatar_path',
+                'parent.user:id,name,role,avatar_path',
+            ]),
         ], 201);
     }
 
@@ -90,7 +96,7 @@ class CommentController extends Controller
 
         return response()->json([
             'message' => 'Comentário atualizado com sucesso.',
-            'comment' => $comment->fresh()->load(['user:id,name', 'replies.user:id,name']),
+            'comment' => $comment->fresh()->load(['user:id,name,role,avatar_path', 'replies.user:id,name,role,avatar_path', 'parent.user:id,name,role,avatar_path']),
         ]);
     }
 

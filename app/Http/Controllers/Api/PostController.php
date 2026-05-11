@@ -31,9 +31,9 @@ class PostController extends Controller
 
         $post->load([
             'images',
-            'user:id,name',
-            'comments.user:id,name',
-            'comments.replies.user:id,name',
+            'user:id,name,role,avatar_path',
+            'comments.user:id,name,role,avatar_path',
+            'comments.replies.user:id,name,role,avatar_path',
         ]);
 
         return response()->json([
